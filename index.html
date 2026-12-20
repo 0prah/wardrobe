@@ -121,7 +121,39 @@ const saveTags=()=>mem?0:tx('meta','readwrite',s=>s.put(tags,'tags'));
 const putO=o=>mem?0:tx('outfits','readwrite',s=>s.put(o));
 const rmO=id=>mem?0:tx('outfits','readwrite',s=>s.delete(id));
 
-function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};i.onerror=rej;i.src=u})}
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=async()=>{try{const r=await cropUI(i),k=Math.min(1,900/Math.max(r.w,r.h)),c=document.createElement('canvas');c.width=Math.round(r.w*k);c.height=Math.round(r.h*k);c.getContext('2d').drawImage(i,r.x,r.y,r.w,r.h,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};i.onerror=rej;i.src=u})}
+function cropUI(i){return new Promise((res,rej)=>{
+ const iw=i.naturalWidth,ih=i.naturalHeight,MIN=40;let ar=0,rc,dw,dh,ox,oy,s,g=null;
+ const bs='position:absolute;width:44px;height:44px;display:flex;align-items:center;justify-content:center;';
+ const K={nw:'left:-22px;top:-22px;',ne:'right:-22px;top:-22px;',sw:'left:-22px;bottom:-22px;',se:'right:-22px;bottom:-22px;'};
+ const box=h('div',{style:'position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.6);touch-action:none;cursor:move'},Object.keys(K).map(k=>h('div',{'data-k':k,style:bs+K[k]},h('div',{style:'width:16px;height:16px;background:#fff;border-radius:3px;pointer-events:none'}))));
+ const im=h('img',{src:i.src,alt:'',style:'position:absolute;pointer-events:none;user-select:none'});
+ const stage=h('div',{style:'position:relative;flex:1;overflow:hidden;touch-action:none'},im,box);
+ const ov=h('div',{role:'dialog','aria-label':'Crop photo',style:'position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'});
+ const end=(r,e)=>{ov.remove();e?rej(e):res(r)};
+ const draw=()=>{box.style.left=ox+rc.x+'px';box.style.top=oy+rc.y+'px';box.style.width=rc.w+'px';box.style.height=rc.h+'px'};
+ const setAr=a=>{ar=a;if(a){const w=Math.min(rc.w,rc.h*a),hh=w/a,cx=rc.x+rc.w/2,cy=rc.y+rc.h/2;rc={x:cx-w/2,y:cy-hh/2,w,h:hh}}draw();chips.forEach(([b,v])=>b.setAttribute('aria-pressed',String(v==a)))};
+ const chips=[['Free',0],['3:4',.75],['1:1',1]].map(([l,v])=>[h('button',{class:'chip',type:'button',onclick:()=>setAr(v)},l),v]);
+ const tb='background:none;border:0;color:#fff;font:inherit;min-height:44px;padding:0 16px;cursor:pointer';
+ ov.append(h('div',{style:'display:flex;justify-content:space-between;align-items:center'},h('button',{style:tb,onclick:()=>end(0,new Error('cancel'))},'Cancel'),h('b',{},'Crop photo'),h('button',{style:tb+';font-weight:600',onclick:()=>end({x:rc.x/s,y:rc.y/s,w:rc.w/s,h:rc.h/s})},'Use')),stage,h('div',{style:'display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;flex-wrap:wrap'},...chips.map(c=>c[0]),h('button',{style:tb,onclick:()=>end({x:0,y:0,w:iw,h:ih})},'Use full photo')));
+ document.body.append(ov);
+ const W=stage.clientWidth,H=stage.clientHeight;s=Math.min((W-24)/iw,(H-24)/ih);dw=iw*s;dh=ih*s;ox=(W-dw)/2;oy=(H-dh)/2;
+ Object.assign(im.style,{left:ox+'px',top:oy+'px',width:dw+'px',height:dh+'px'});
+ rc={x:0,y:0,w:dw,h:dh};setAr(0);
+ box.onpointerdown=e=>{const k=(e.target.closest('[data-k]')||{dataset:{k:'mv'}}).dataset.k;g={k,x:e.clientX,y:e.clientY,r:{...rc}};box.setPointerCapture(e.pointerId);e.preventDefault()};
+ box.onpointermove=e=>{if(!g)return;const dx=e.clientX-g.x,dy=e.clientY-g.y,r=g.r,k=g.k,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  if(k=='mv'){rc={...r,x:cl(r.x+dx,0,dw-r.w),y:cl(r.y+dy,0,dh-r.h)}}
+  else{let l=r.x,t=r.y,rt=r.x+r.w,b=r.y+r.h;
+   if(k.includes('w'))l=cl(l+dx,0,rt-MIN);else rt=cl(rt+dx,l+MIN,dw);
+   if(k.includes('n'))t=cl(t+dy,0,b-MIN);else b=cl(b+dy,t+MIN,dh);
+   let w=rt-l,hh=b-t;
+   if(ar){hh=w/ar;const av=k.includes('n')?b:dh-t;if(hh>av){hh=av;w=hh*ar}}
+   if(k.includes('w'))l=rt-w;else rt=l+w;
+   if(k.includes('n'))t=b-hh;else b=t+hh;
+   rc={x:l,y:t,w:rt-l,h:b-t}}
+  draw()};
+ box.onpointerup=box.onpointercancel=()=>{g=null};
+})}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const nm=it=>{const s=(it.name||'').trim()||[...(it.tags.brand||[]),...(it.tags.colour||[]),...(it.tags.type||[])].join(' ')||'Untitled';return cap(s)};
 const dt=id=>'Added '+new Date(id).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
@@ -176,7 +208,7 @@ function openEd(it){
  draft=it?{id:it.id,img:it.img,name:it.name||'',tags:JSON.parse(JSON.stringify(it.tags))}:{id:Date.now(),img:'',name:'',tags:{}};
  const pv=h('div',{class:'pv'}),er=h('p',{class:'er','aria-live':'polite'});
  const paintPv=()=>pv.replaceChildren(draft.img?h('img',{src:draft.img,alt:'Item photo'}):'No photo yet');
- const pick=cap=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];if(!f)return;er.textContent='';try{draft.img=await shrink(f);paintPv()}catch{er.textContent='Couldn’t read that photo. Try another.'}}});if(cap)i.setAttribute('capture','environment');return h('label',{class:'btn'},cap?'Take photo':'Choose photo',i)};
+ const pick=cap=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];i.value='';if(!f)return;er.textContent='';try{draft.img=await shrink(f);paintPv()}catch(e){if(!e||e.message!='cancel')er.textContent='Couldn’t read that photo. Try another.'}}});if(cap)i.setAttribute('capture','environment');return h('label',{class:'btn'},cap?'Take photo':'Choose photo',i)};
  paintPv();
  const close=()=>{$('#ed').hidden=true;render()};
  const save=async()=>{
@@ -204,7 +236,7 @@ function rO(){
 }
 function inO(it){const l=outfits.filter(o=>o.links.includes(it.id));
  return h('div',{},h('p',{class:'lb',style:'margin-top:22px'},'In outfits ('+l.length+')'),l.length?h('div',{class:'grid'},l.map(o=>h('button',{class:'tile',type:'button','aria-label':oname(o),onclick:()=>openOutfit(o)},h('img',{src:o.img,alt:''})))):h('p',{class:'sub'},'Not in any outfit photo yet. Add one from the Outfits tab.'))}
-const pBtn=(cam,set,er)=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];if(!f)return;er.textContent='';try{set(await shrink(f))}catch{er.textContent='Couldn’t read that photo. Try another.'}}});if(cam)i.setAttribute('capture','environment');return h('label',{class:'btn'},cam?'Take photo':'Choose photo',i)};
+const pBtn=(cam,set,er)=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];i.value='';if(!f)return;er.textContent='';try{set(await shrink(f))}catch(e){if(!e||e.message!='cancel')er.textContent='Couldn’t read that photo. Try another.'}}});if(cam)i.setAttribute('capture','environment');return h('label',{class:'btn'},cam?'Take photo':'Choose photo',i)};
 function openOutfit(o){
  const d=o?{id:o.id,img:o.img,name:o.name||'',links:[...o.links],tags:JSON.parse(JSON.stringify(o.tags||{}))}:{id:Date.now(),img:'',name:'',links:[],tags:{}};
  const pv=h('div',{class:'pv'}),er=h('p',{class:'er','aria-live':'polite'});
