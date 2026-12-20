@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wardrobe</title>
+<meta name="claude:search" content="A personal wardrobe catalogue. Add photos of your clothes, tag them by type, colour, pattern, occasion, brand and weather, then filter to find an outfit. Works like a photo grid with tag filters, similar to a closet organiser app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wardrobe">
+<style>
+:root{--bg:#EDEFEA;--card:#FAFBF8;--ink:#1B2420;--mute:#5C6B63;--line:#D3D9D2;--acc:#2F5D50;--on:#fff;--bad:#A8382F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--card:#1B2320;--ink:#E8EEE9;--mute:#9AA8A0;--line:#2B3631;--acc:#6FB59F;--on:#0E1512;--bad:#E88A80}}
+:root[data-theme="dark"]{--bg:#121715;--card:#1B2320;--ink:#E8EEE9;--mute:#9AA8A0;--line:#2B3631;--acc:#6FB59F;--on:#0E1512;--bad:#E88A80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 14px 96px}
+main,.wrap{max-width:640px;margin:0 auto}
+h1{font:600 28px Georgia,"Iowan Old Style",serif;margin:0}
+h2{font:600 18px Georgia,serif;margin:22px 0 8px}
+p{margin:0}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 0 12px}
+.sub{color:var(--mute);font-size:13px}
+.btn,.chip,button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.btn.dng{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}
+.chip[aria-pressed="true"]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.chip.new{color:var(--mute);border-style:dashed}
+.lb{font-size:13px;color:var(--mute);margin:12px 0 6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:var(--line)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.fc{border-bottom:1px solid var(--line)}
+.fh{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:600;padding:0}
+.pm{font-size:22px;font-weight:400;color:var(--mute);width:28px;text-align:center}
+.pk{border:0;background:none;padding:0;text-align:left;color:var(--ink);border-radius:10px}
+.pk[aria-pressed="true"] .tile{outline:3px solid var(--acc);outline-offset:-3px}
+.pk[aria-pressed="true"] .cap{font-weight:600;color:var(--acc)}
+.cell{min-width:0}
+.cell .tile{width:100%;display:block}
+.cap{font-size:12px;line-height:1.25;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mute);min-height:44px;font-size:13px}
+nav button[aria-current="true"]{color:var(--acc);font-weight:600}
+#ed{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:20;padding:env(safe-area-inset-top,0px) 14px calc(40px + env(safe-area-inset-bottom,0px))}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+.bar button{border:0;background:none;color:var(--acc);font-size:16px;min-height:44px;padding:0 4px}
+.pv{aspect-ratio:3/4;max-height:340px;margin:0 auto 12px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);overflow:hidden}
+.pv img{width:100%;height:100%;object-fit:contain}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+input[type=text]{font:inherit;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.trow{display:flex;gap:8px;margin-bottom:8px}
+.trow .btn{flex:none;font-size:14px;padding:0 12px}
+.er{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;z-index:30}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div class="hd"><div><h1>Wardrobe</h1><p class="sub" id="cnt"></p></div>
+<div id="bar" style="display:flex;gap:8px"><button class="btn" id="fbtn" aria-expanded="false">Filters</button><button class="btn pri" id="add" aria-label="Add item">+ Add</button></div></div>
+
+<section id="v-w">
+<div class="panel" id="fp" hidden></div>
+<p class="sub" id="mt" style="margin:0 0 8px"></p>
+<div class="grid" id="gr"></div>
+<p class="empty" id="em" hidden></p>
+</section>
+
+<section id="v-o" hidden>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><p class="sub">Outfit photos, linked to the pieces in them.</p><button class="btn pri" id="addo">+ Add outfit</button></div>
+<div class="grid" id="og"></div>
+<p class="empty" id="oe" hidden></p>
+</section>
+
+<section id="v-t" hidden>
+<p class="sub">Add, rename or delete tags. Renaming updates every item that uses the tag.</p>
+<div id="tl"></div>
+</section>
+
+<section id="v-b" hidden>
+<h2 style="margin-top:8px">Backup</h2>
+<p class="sub" style="margin-bottom:14px">Your photos and tags are saved on this phone. iOS can occasionally clear website storage, so save a backup file every so often.</p>
+<div class="two"><button class="btn pri" id="exp">Save backup</button>
+<label class="btn" for="imp">Import backup<input class="sr" type="file" id="imp" accept=".json,application/json"></label></div>
+<p class="sub" id="bm" aria-live="polite" style="margin-top:12px"></p>
+<p class="sub" style="margin-top:18px">Importing adds items and tags from the file and keeps what you already have.</p>
+</section>
+</main>
+
+<nav><button data-v="o">Outfits</button><button data-v="w">Wardrobe</button><button data-v="t">Tags</button><button data-v="b">Backup</button></nav>
+<div id="ed" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const CATS=[['type','Type'],['colour','Colour'],['pattern','Pattern'],['occasion','Occasion'],['brand','Brand'],['weather','Weather']];
+const DEF={type:['t-shirt','shirt','singlet','jumper','hoodie','shorts','jeans','pants','skirt','dress','jacket','coat','shoes','hat','scarf','bag'],colour:['black','white','grey','navy','blue','green','red','pink','yellow','orange','purple','brown','beige','multi'],pattern:['plain','striped','checked','floral','polka dot','graphic / logo'],occasion:['casual','work','formal','sport','going out','lounge'],brand:[],weather:['hot','warm','mild','cool','cold','rainy']};
+let outfits=[],fExp={},db,mem=false,items=[],tags={},flt={},view='o',fOpen=false,draft=null,dl=null;
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x=='class')e.className=a[x];else if(x.startsWith('on'))e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x])}k.flat().forEach(c=>e.append(c));return e};
+const chip=(t,on,fn)=>h('button',{class:'chip',type:'button','aria-pressed':String(!!on),onclick:fn},t);
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,4000)}
+onunhandledrejection=()=>toast('Couldn’t save. Your phone’s storage may be full.');
+
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('wardrobe',2);r.onupgradeneeded=()=>{const d=r.result;for(const s of ['items','outfits'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m);const o=f(t.objectStore(s));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+const put=it=>mem?0:tx('items','readwrite',s=>s.put(it));
+const rm=id=>mem?0:tx('items','readwrite',s=>s.delete(id));
+const saveTags=()=>mem?0:tx('meta','readwrite',s=>s.put(tags,'tags'));
+const putO=o=>mem?0:tx('outfits','readwrite',s=>s.put(o));
+const rmO=id=>mem?0:tx('outfits','readwrite',s=>s.delete(id));
+
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};i.onerror=rej;i.src=u})}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const nm=it=>{const s=(it.name||'').trim()||[...(it.tags.colour||[]),...(it.tags.type||[])].join(' ').toLowerCase()||'Untitled';return cap(s)};
+async function norm(){let ch=false;for(const [c] of CATS){const a=tags[c],r=[...new Set(a.map(cap))];if(r.join()!=a.join()){tags[c]=r;ch=true}}
+ for(const it of items){let m=false;for(const [c] of CATS){const a=it.tags[c];if(a){const r=[...new Set(a.map(cap))];if(r.join()!=a.join()){it.tags[c]=r;m=true}}}if(m){ch=true;await put(it)}}
+ return ch}
+const match=it=>CATS.every(([c])=>!flt[c]||!flt[c].size||(it.tags[c]||[]).some(t=>flt[c].has(t)));
+const nFlt=()=>CATS.reduce((n,[c])=>n+(flt[c]?flt[c].size:0),0);
+
+function render(){
+ $('#cnt').textContent=items.length+(items.length==1?' item':' items');
+ for(const v of ['w','o','t','b'])$('#v-'+v).hidden=v!=view;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v==view)));
+ $('#bar').hidden=view!='w';
+ if(view=='w')rW();else if(view=='o')rO();else if(view=='t')rT();
+}
+function rW(){
+ const fp=$('#fp'),n=nFlt();fp.hidden=!fOpen;
+ $('#fbtn').textContent='Filters'+(n?' ('+n+')':'');$('#fbtn').setAttribute('aria-expanded',String(fOpen));
+ if(fOpen){
+  const rows=CATS.filter(([c])=>tags[c].length).map(([c,l])=>{const o=fExp[c],k=flt[c]?flt[c].size:0;return h('div',{class:'fc'},h('button',{class:'fh',type:'button','aria-expanded':String(!!o),onclick:()=>{fExp[c]=!o;rW()}},h('span',{},l+(k?' ('+k+')':'')),h('span',{class:'pm','aria-hidden':'true'},o?'−':'+')),o?h('div',{class:'chips',style:'padding-bottom:12px'},tags[c].map(t=>chip(t,flt[c]&&flt[c].has(t),()=>{const s=flt[c]||(flt[c]=new Set());s.has(t)?s.delete(t):s.add(t);rW()}))):'')});
+  if(n)rows.push(h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{flt={};rW()}},'Clear filters'));
+  fp.replaceChildren(...rows);
+ }
+ const list=items.filter(match);
+ $('#mt').textContent=n?list.length+' of '+items.length+' match':'';
+ $('#gr').replaceChildren(...list.map(it=>h('div',{class:'cell'},h('button',{class:'tile','aria-label':nm(it),onclick:()=>openEd(it)},h('img',{src:it.img,alt:''})),h('p',{class:'cap'},nm(it)))));
+ const em=$('#em');em.hidden=list.length>0;
+ em.textContent=items.length?'Nothing matches these filters.':'Your wardrobe is empty. Tap + Add to photograph your first item.';
+}
+
+function addTag(c,n){n=cap((n||'').trim());if(!n)return null;const x=tags[c].find(t=>t.toLowerCase()==n.toLowerCase());if(x)return x;tags[c].push(n);saveTags();return n}
+
+function catRow(c,l){
+ const box=h('div',{class:'chips'}),sel=draft.tags[c]||(draft.tags[c]=[]);
+ const paint=()=>{
+  const nw=h('button',{class:'chip new',type:'button',onclick:()=>{
+   const i=h('input',{type:'text',placeholder:'New '+l.toLowerCase()+', then Enter','aria-label':'New '+l.toLowerCase(),style:'min-height:36px;width:200px'});
+   let done=0;const fin=()=>{if(done)return;done=1;const t=addTag(c,i.value);if(t&&!sel.includes(t))sel.push(t);paint()};
+   i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();fin()}};i.onblur=fin;nw.replaceWith(i);i.focus()}},'+ New');
+  box.replaceChildren(...tags[c].map(t=>chip(t,sel.includes(t),e=>{const i=sel.indexOf(t);i<0?sel.push(t):sel.splice(i,1);e.currentTarget.setAttribute('aria-pressed',String(i<0))})),nw);
+ };
+ paint();return h('div',{},h('p',{class:'lb'},l),box);
+}
+function openEd(it){
+ draft=it?{id:it.id,img:it.img,name:it.name||'',tags:JSON.parse(JSON.stringify(it.tags))}:{id:Date.now(),img:'',name:'',tags:{}};
+ const pv=h('div',{class:'pv'}),er=h('p',{class:'er','aria-live':'polite'});
+ const paintPv=()=>pv.replaceChildren(draft.img?h('img',{src:draft.img,alt:'Item photo'}):'No photo yet');
+ const pick=cap=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];if(!f)return;er.textContent='';try{draft.img=await shrink(f);paintPv()}catch{er.textContent='Couldn’t read that photo. Try another.'}}});if(cap)i.setAttribute('capture','environment');return h('label',{class:'btn'},cap?'Take photo':'Choose photo',i)};
+ paintPv();
+ const close=()=>{$('#ed').hidden=true;render()};
+ const save=async()=>{
+  if(!draft.img){er.textContent='Add a photo first.';return}
+  try{await put(draft)}catch{er.textContent='Couldn’t save. Your phone’s storage may be full.';return}
+  const i=items.findIndex(x=>x.id==draft.id);i<0?items.unshift(draft):items[i]=draft;close()};
+ const ed=$('#ed');ed.hidden=false;ed.scrollTop=0;
+ ed.replaceChildren(h('div',{class:'wrap'},
+  h('div',{class:'bar'},h('button',{onclick:close},'Cancel'),h('h2',{style:'margin:0'},it?'Edit item':'New item'),h('button',{style:'font-weight:600',onclick:save},'Save')),
+  pv,h('div',{class:'two'},pick(true),pick(false)),er,h('p',{class:'lb'},'Name (optional)'),h('input',{type:'text',value:draft.name,placeholder:'Leave blank to name it from colour and type','aria-label':'Item name',oninput:e=>{draft.name=e.target.value}}),
+  CATS.map(([c,l])=>catRow(c,l)),it?inO(it):'',
+  it?h('div',{style:'margin-top:28px'},twoStep('Delete item',async()=>{await rm(it.id);items=items.filter(x=>x.id!=it.id);for(const o of outfits)if(o.links.includes(it.id)){o.links=o.links.filter(x=>x!=it.id);await putO(o)}close()})):''));
+}
+function twoStep(label,fn){const b=h('button',{class:'btn dng',type:'button'},label);let a=0;b.onclick=()=>{if(!a){a=1;b.textContent='Tap again to confirm';setTimeout(()=>{a=0;b.textContent=label},3000)}else fn()};return b}
+
+const oname=o=>(o.name||'').trim()||o.links.map(id=>items.find(i=>i.id==id)).filter(Boolean).map(nm).join(', ')||'Outfit';
+function rO(){
+ $('#og').replaceChildren(...outfits.map(o=>h('div',{class:'cell'},h('button',{class:'tile','aria-label':oname(o),onclick:()=>openOutfit(o)},h('img',{src:o.img,alt:''})),h('p',{class:'cap'},oname(o)))));
+ const e=$('#oe');e.hidden=outfits.length>0;e.textContent=items.length?'No outfit photos yet. Tap + Add outfit.':'Add some wardrobe items first, then link them to outfit photos.';
+}
+function inO(it){const l=outfits.filter(o=>o.links.includes(it.id));
+ return h('div',{},h('p',{class:'lb',style:'margin-top:22px'},'In outfits ('+l.length+')'),l.length?h('div',{class:'grid'},l.map(o=>h('button',{class:'tile',type:'button','aria-label':oname(o),onclick:()=>openOutfit(o)},h('img',{src:o.img,alt:''})))):h('p',{class:'sub'},'Not in any outfit photo yet. Add one from the Outfits tab.'))}
+const pBtn=(cam,set,er)=>{const i=h('input',{class:'sr',type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];if(!f)return;er.textContent='';try{set(await shrink(f))}catch{er.textContent='Couldn’t read that photo. Try another.'}}});if(cam)i.setAttribute('capture','environment');return h('label',{class:'btn'},cam?'Take photo':'Choose photo',i)};
+function openOutfit(o){
+ const d=o?{id:o.id,img:o.img,name:o.name||'',links:[...o.links]}:{id:Date.now(),img:'',name:'',links:[]};
+ const pv=h('div',{class:'pv'}),er=h('p',{class:'er','aria-live':'polite'});
+ const paint=()=>pv.replaceChildren(d.img?h('img',{src:d.img,alt:'Outfit photo'}):'No photo yet');
+ const set=v=>{d.img=v;paint()};paint();
+ const close=()=>{$('#ed').hidden=true;render()};
+ const save=async()=>{
+  if(!d.img){er.textContent='Add a photo first.';return}
+  try{await putO(d)}catch{er.textContent='Couldn’t save. Your phone’s storage may be full.';return}
+  const i=outfits.findIndex(x=>x.id==d.id);i<0?outfits.unshift(d):outfits[i]=d;close()};
+ const pk=items.length?h('div',{class:'grid'},items.map(it=>{const b=h('button',{class:'cell pk',type:'button','aria-pressed':String(d.links.includes(it.id)),onclick:()=>{const i=d.links.indexOf(it.id);i<0?d.links.push(it.id):d.links.splice(i,1);b.setAttribute('aria-pressed',String(i<0))}},h('div',{class:'tile'},h('img',{src:it.img,alt:''})),h('p',{class:'cap'},nm(it)));return b})):h('p',{class:'sub'},'Add wardrobe items first, then link them here.');
+ const ed=$('#ed');ed.hidden=false;ed.scrollTop=0;
+ ed.replaceChildren(h('div',{class:'wrap'},
+  h('div',{class:'bar'},h('button',{onclick:close},'Cancel'),h('h2',{style:'margin:0'},o?'Edit outfit':'New outfit'),h('button',{style:'font-weight:600',onclick:save},'Save')),
+  pv,h('div',{class:'two'},pBtn(true,set,er),pBtn(false,set,er)),er,
+  h('p',{class:'lb'},'Name (optional)'),h('input',{type:'text',value:d.name,placeholder:'Leave blank to name it from its pieces','aria-label':'Outfit name',oninput:e=>{d.name=e.target.value}}),
+  h('p',{class:'lb',style:'margin-top:18px'},'Pieces in this outfit (tap to select)'),pk,
+  o?h('div',{style:'margin-top:28px'},twoStep('Delete outfit',async()=>{await rmO(o.id);outfits=outfits.filter(x=>x.id!=o.id);close()})):''));
+}
+async function rename(c,o,n){
+ n=cap(n.trim());
+ if(!n||n==o||tags[c].some(x=>x!=o&&x.toLowerCase()==n.toLowerCase())){rT();return}
+ tags[c]=tags[c].map(x=>x==o?n:x);
+ if(flt[c]&&flt[c].has(o)){flt[c].delete(o);flt[c].add(n)}
+ await saveTags();
+ for(const it of items){const a=it.tags[c];if(a&&a.includes(o)){it.tags[c]=a.map(x=>x==o?n:x);await put(it)}}
+ rT();
+}
+async function delTag(c,t){
+ tags[c]=tags[c].filter(x=>x!=t);if(flt[c])flt[c].delete(t);await saveTags();
+ for(const it of items){const a=it.tags[c];if(a&&a.includes(t)){it.tags[c]=a.filter(x=>x!=t);await put(it)}}
+ rT();
+}
+function rT(){
+ $('#tl').replaceChildren(...CATS.map(([c,l])=>{
+  const ni=h('input',{type:'text',placeholder:'New '+l.toLowerCase(),'aria-label':'New '+l.toLowerCase()});
+  const go=()=>{if(addTag(c,ni.value)){rT()}};
+  ni.onkeydown=e=>{if(e.key=='Enter')go()};
+  return h('div',{},h('h2',{},l),
+   tags[c].map(t=>{const i=h('input',{type:'text',value:t,'aria-label':'Rename '+t,onchange:()=>rename(c,t,i.value)});return h('div',{class:'trow'},i,twoStep('Delete',()=>delTag(c,t)))}),
+   h('div',{class:'trow'},ni,h('button',{class:'btn',onclick:go},'Add')));
+ }));
+}
+
+const bm=m=>$('#bm').textContent=m;
+$('#exp').onclick=async()=>{
+ if(!dl){try{const f=new File([JSON.stringify({v:2,tags,items,outfits})],'wardrobe-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});bm('Backup saved.')}else{const a=h('a',{href:URL.createObjectURL(f),download:f.name});document.body.append(a);a.click();a.remove();bm('Backup downloaded.')}}catch(e){bm(e&&e.name=='AbortError'?'Backup cancelled.':'Couldn’t save the backup.')}return}
+ try{await dl.save({filename:'wardrobe-backup-'+new Date().toISOString().slice(0,10)+'.json',data:new Blob([JSON.stringify({v:2,tags,items,outfits})],{type:'application/json'})});bm('Backup saved.')}
+ catch(e){bm(e&&e.code=='declined'?'Backup cancelled.':'Couldn’t save the backup.')}
+};
+$('#imp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;
+  for(const [c] of CATS)for(const t of (d.tags&&d.tags[c])||[])if(!tags[c].includes(t))tags[c].push(t);
+  await saveTags();let n=0;
+  for(const it of d.items){if(!it.id||!it.img)continue;it.tags=it.tags||{};await put(it);const i=items.findIndex(x=>x.id==it.id);i<0?items.push(it):items[i]=it;n++}
+  for(const o of d.outfits||[]){if(!o.id||!o.img)continue;o.links=o.links||[];await putO(o);const i=outfits.findIndex(x=>x.id==o.id);i<0?outfits.push(o):outfits[i]=o}
+  await norm();await saveTags();items.sort((a,b)=>b.id-a.id);outfits.sort((a,b)=>b.id-a.id);bm('Imported '+n+' items.');
+ }catch{bm('That file isn’t a wardrobe backup.')}
+ render();
+};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+$('#fbtn').onclick=()=>{fOpen=!fOpen;rW()};
+$('#add').onclick=()=>openEd(null);
+$('#addo').onclick=()=>openOutfit(null);
+
+(async()=>{
+ let stored;
+ try{db=await open();items=await tx('items','readonly',s=>s.getAll())||[];outfits=await tx('outfits','readonly',s=>s.getAll())||[];stored=await tx('meta','readonly',s=>s.get('tags'))}
+ catch{mem=true;items=[]}
+ tags=stored||JSON.parse(JSON.stringify(DEF));for(const [c] of CATS)tags[c]=tags[c]||[];
+ const ch=await norm();
+ if(ch||!stored)saveTags();
+ items.sort((a,b)=>b.id-a.id);outfits.sort((a,b)=>b.id-a.id);render();
+ if(mem)toast('Saving isn’t available in this browser. Changes will be lost when you close the app.');
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ try{window.claude&&window.claude.use('downloads').then(x=>dl=x).catch(()=>{})}catch{}
+})();
+</script>
+</body>
+</html>
